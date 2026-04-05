@@ -1,0 +1,25 @@
+title: SSH Brute Force Attack
+id: a5d3f8c1-7b4e-4d2a-9f1c-6e8b3a2d5f7c
+status: stable
+description: Detects multiple failed SSH login attempts from a single source IP indicating a brute force attack
+author: SOC Home Lab
+date: 2024/01/01
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    product: linux
+    service: auth
+detection:
+    selection:
+        process.name: sshd
+        message|contains: 'Failed password'
+    timeframe: 5m
+    condition: selection | count() by src_ip > 10
+falsepositives:
+    - Legitimate users mistyping passwords multiple times
+level: medium
+fields:
+    - src_ip
+    - user
+    - timestamp

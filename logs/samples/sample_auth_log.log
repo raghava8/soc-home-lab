@@ -1,0 +1,18 @@
+# Sample /var/log/auth.log — FOR TRAINING PURPOSES ONLY
+# Scenario: SSH Brute Force from 192.168.1.105, followed by legitimate activity
+Jun  1 08:12:01 webserver sshd[1234]: Failed password for invalid user admin from 192.168.1.105 port 54321 ssh2
+Jun  1 08:12:03 webserver sshd[1234]: Failed password for invalid user root from 192.168.1.105 port 54322 ssh2
+Jun  1 08:12:05 webserver sshd[1234]: Failed password for invalid user oracle from 192.168.1.105 port 54323 ssh2
+Jun  1 08:12:07 webserver sshd[1234]: Failed password for invalid user test from 192.168.1.105 port 54324 ssh2
+Jun  1 08:12:09 webserver sshd[1234]: Failed password for invalid user guest from 192.168.1.105 port 54325 ssh2
+Jun  1 08:12:11 webserver sshd[1234]: Failed password for invalid user ubuntu from 192.168.1.105 port 54326 ssh2
+Jun  1 08:12:13 webserver sshd[1234]: Failed password for invalid user admin from 192.168.1.105 port 54327 ssh2
+Jun  1 08:12:15 webserver sshd[1234]: Failed password for invalid user pi from 192.168.1.105 port 54328 ssh2
+Jun  1 08:12:17 webserver sshd[1234]: Failed password for invalid user user from 192.168.1.105 port 54329 ssh2
+Jun  1 08:12:19 webserver sshd[1234]: Failed password for invalid user deploy from 192.168.1.105 port 54330 ssh2
+Jun  1 08:12:21 webserver sshd[1234]: Failed password for invalid user postgres from 192.168.1.105 port 54331 ssh2
+# ^ 11 failed attempts from 192.168.1.105 in ~20 seconds = Brute Force (should trigger Sigma rule)
+Jun  1 08:25:00 webserver sshd[5678]: Accepted publickey for alice from 10.0.0.5 port 44201 ssh2
+Jun  1 08:30:22 webserver sudo[9101]: alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/apt update
+Jun  1 09:00:01 webserver CRON[1111]: pam_unix(cron:session): session opened for user root by (uid=0)
+Jun  1 09:00:01 webserver CRON[1112]: pam_unix(cron:session): session closed for user root
