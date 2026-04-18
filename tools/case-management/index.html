@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOC Case Management Tool</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --surface2: #f0f2f5;
+      --border: #e2e5ea;
+      --border2: #c8cdd5;
+      --text: #1a1d23;
+      --text2: #5a6172;
+      --text3: #9099aa;
+      --blue: #185FA5;
+      --blue-light: #E6F1FB;
+      --blue-text: #0C447C;
+      --red: #A32D2D;
+      --red-light: #FCEBEB;
+      --red-text: #791F1F;
+      --amber: #BA7517;
+      --amber-light: #FAEEDA;
+      --amber-text: #633806;
+      --green: #3B6D11;
+      --green-light: #EAF3DE;
+      --green-text: #27500A;
+      --radius: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111317;
+        --surface: #1c1f26;
+        --surface2: #252930;
+        --border: #2e333d;
+        --border2: #3d4350;
+        --text: #e8eaf0;
+        --text2: #9099aa;
+        --text3: #5a6172;
+        --blue-light: #042C53;
+        --blue-text: #85B7EB;
+        --red-light: #501313;
+        --red-text: #F09595;
+        --amber-light: #412402;
+        --amber-text: #FAC775;
+        --green-light: #173404;
+        --green-text: #97C459;
+      }
+    }
+
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; min-height: 100vh; }
+
+    /* Layout */
+    .app { display: flex; flex-direction: column; min-height: 100vh; }
+    .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .logo { width: 32px; height: 32px; background: var(--blue); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; }
+    .logo svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .header h1 { font-size: 16px; font-weight: 600; }
+    .header-subtitle { font-size: 12px; color: var(--text2); margin-top: 1px; }
+    .header-actions { display: flex; gap: 8px; }
+
+    .main { display: flex; flex: 1; }
+    .sidebar { width: 220px; background: var(--surface); border-right: 1px solid var(--border); padding: 16px 0; flex-shrink: 0; }
+    .sidebar-section { margin-bottom: 20px; }
+    .sidebar-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; padding: 0 16px; margin-bottom: 6px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 16px; cursor: pointer; font-size: 13px; color: var(--text2); border-left: 2px solid transparent; }
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active { background: var(--blue-light); color: var(--blue-text); border-left-color: var(--blue); font-weight: 500; }
+    .nav-badge { margin-left: auto; font-size: 11px; background: var(--surface2); color: var(--text2); padding: 1px 7px; border-radius: 10px; }
+    .nav-item.active .nav-badge { background: var(--blue); color: #fff; }
+
+    .content { flex: 1; padding: 24px; overflow-y: auto; }
+
+    /* Metrics */
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+    .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; }
+    .metric-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+    .metric-value { font-size: 28px; font-weight: 600; }
+    .metric-sub { font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+    /* Toolbar */
+    .toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+    .search-wrap { position: relative; flex: 1; min-width: 200px; }
+    .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; stroke: var(--text3); fill: none; stroke-width: 2; }
+    .search-wrap input { width: 100%; padding: 8px 10px 8px 32px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 13px; }
+    select, input { outline: none; }
+    select:focus, input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(24,95,165,0.12); }
+    .filter-select { padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 13px; cursor: pointer; }
+
+    /* Buttons */
+    .btn { padding: 8px 16px; border-radius: var(--radius); border: 1px solid var(--border2); background: var(--surface); color: var(--text); font-size: 13px; cursor: pointer; font-family: inherit; font-weight: 500; transition: background 0.1s; }
+    .btn:hover { background: var(--surface2); }
+    .btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn-primary:hover { background: var(--blue-text); border-color: var(--blue-text); }
+    .btn-danger { background: var(--red); color: #fff; border-color: var(--red); }
+    .btn-danger:hover { background: var(--red-text); }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+    .btn-icon { padding: 7px; display: flex; align-items: center; justify-content: center; }
+    .btn-icon svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    /* Case table */
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+    .table-header { display: grid; grid-template-columns: 90px 1fr 100px 120px 130px 120px 80px 50px; gap: 8px; padding: 10px 16px; background: var(--surface2); border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; }
+    .case-row { display: grid; grid-template-columns: 90px 1fr 100px 120px 130px 120px 80px 50px; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); align-items: center; cursor: pointer; transition: background 0.1s; }
+    .case-row:last-child { border-bottom: none; }
+    .case-row:hover { background: var(--surface2); }
+    .case-id { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; color: var(--text2); }
+    .case-title { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .case-date { font-size: 12px; color: var(--text3); }
+    .row-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.1s; }
+    .case-row:hover .row-actions { opacity: 1; }
+
+    /* Badges */
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 10px; font-size: 11px; font-weight: 600; text-align: center; white-space: nowrap; }
+    .sev-critical { background: var(--red-light); color: var(--red-text); }
+    .sev-high { background: var(--amber-light); color: var(--amber-text); }
+    .sev-medium { background: var(--blue-light); color: var(--blue-text); }
+    .sev-low { background: var(--green-light); color: var(--green-text); }
+    .status-open { background: var(--red-light); color: var(--red-text); }
+    .status-in-progress { background: var(--amber-light); color: var(--amber-text); }
+    .status-closed { background: var(--green-light); color: var(--green-text); }
+
+    /* Empty state */
+    .empty { text-align: center; padding: 60px 20px; color: var(--text2); }
+    .empty-icon { font-size: 36px; margin-bottom: 12px; opacity: 0.4; }
+    .empty h3 { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+    .empty p { font-size: 13px; color: var(--text3); }
+
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; }
+    .modal-header { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--surface); z-index: 1; }
+    .modal-header h2 { font-size: 16px; font-weight: 600; }
+    .modal-body { padding: 20px; }
+    .modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+    .close-btn { background: none; border: none; cursor: pointer; color: var(--text2); padding: 4px; border-radius: var(--radius); font-size: 20px; line-height: 1; display: flex; align-items: center; }
+    .close-btn:hover { background: var(--surface2); color: var(--text); }
+
+    /* Form fields */
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .field input, .field select, .field textarea { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 13px; font-family: inherit; }
+    .field textarea { min-height: 90px; resize: vertical; line-height: 1.6; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    /* Detail panel */
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+    .detail-item { background: var(--surface2); border-radius: var(--radius); padding: 10px 14px; }
+    .detail-item-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+    .detail-item-value { font-size: 13px; font-weight: 500; }
+
+    /* Timeline */
+    .timeline { border-left: 2px solid var(--border); padding-left: 16px; margin: 8px 0; }
+    .tl-entry { margin-bottom: 14px; position: relative; }
+    .tl-entry::before { content: ''; position: absolute; left: -21px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); border: 2px solid var(--surface); }
+    .tl-time { font-size: 11px; color: var(--text3); margin-bottom: 2px; }
+    .tl-text { font-size: 13px; }
+
+    /* Note input */
+    .note-row { display: flex; gap: 8px; margin-top: 12px; }
+    .note-row input { flex: 1; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 13px; font-family: inherit; }
+
+    /* Section heading */
+    .section-title { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; margin-top: 20px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+
+    /* IOC chip */
+    .ioc-chip { display: inline-block; font-family: 'SF Mono', monospace; font-size: 12px; background: var(--surface2); color: var(--text2); padding: 4px 10px; border-radius: var(--radius); border: 1px solid var(--border); }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 24px; right: 24px; background: #1a1d23; color: #fff; padding: 10px 18px; border-radius: var(--radius); font-size: 13px; z-index: 999; opacity: 0; transform: translateY(8px); transition: all 0.2s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div>
+        <h1>SOC Case Management</h1>
+        <div class="header-subtitle">Security Operations Ticketing Tool</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-sm" onclick="exportJSON()">&#8595; JSON</button>
+      <button class="btn btn-sm" onclick="exportCSV()">&#8595; CSV</button>
+      <button class="btn btn-primary btn-sm" onclick="openNewCase()">+ New Case</button>
+    </div>
+  </header>
+
+  <div class="main">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Views</div>
+        <div class="nav-item active" onclick="setTab('all',this)">
+          <span>All Cases</span><span class="nav-badge" id="nb-all">0</span>
+        </div>
+        <div class="nav-item" onclick="setTab('open',this)">
+          <span>Open</span><span class="nav-badge" id="nb-open">0</span>
+        </div>
+        <div class="nav-item" onclick="setTab('in-progress',this)">
+          <span>In Progress</span><span class="nav-badge" id="nb-inprog">0</span>
+        </div>
+        <div class="nav-item" onclick="setTab('closed',this)">
+          <span>Closed</span><span class="nav-badge" id="nb-closed">0</span>
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Severity</div>
+        <div class="nav-item" onclick="setTab('Critical',this)">
+          <span style="color:var(--red-text)">&#9679;</span>&nbsp;Critical<span class="nav-badge" id="nb-critical">0</span>
+        </div>
+        <div class="nav-item" onclick="setTab('High',this)">
+          <span style="color:var(--amber-text)">&#9679;</span>&nbsp;High<span class="nav-badge" id="nb-high">0</span>
+        </div>
+        <div class="nav-item" onclick="setTab('Medium',this)">
+          <span style="color:var(--blue-text)">&#9679;</span>&nbsp;Medium<span class="nav-badge" id="nb-medium">0</span>
+        </div>
+        <div class="nav-item" onclick="setTab('Low',this)">
+          <span style="color:var(--green-text)">&#9679;</span>&nbsp;Low<span class="nav-badge" id="nb-low">0</span>
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Types</div>
+        <div class="nav-item" onclick="setTab('Phishing',this)">Phishing</div>
+        <div class="nav-item" onclick="setTab('Ransomware',this)">Ransomware</div>
+        <div class="nav-item" onclick="setTab('Brute Force',this)">Brute Force</div>
+        <div class="nav-item" onclick="setTab('Malware',this)">Malware</div>
+        <div class="nav-item" onclick="setTab('Lateral Movement',this)">Lateral Movement</div>
+        <div class="nav-item" onclick="setTab('DDoS',this)">DDoS</div>
+        <div class="nav-item" onclick="setTab('Insider Threat',this)">Insider Threat</div>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="content">
+
+      <!-- Metrics -->
+      <div class="metrics">
+        <div class="metric-card">
+          <div class="metric-label">Total Cases</div>
+          <div class="metric-value" id="m-total">0</div>
+          <div class="metric-sub">All time</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Open</div>
+          <div class="metric-value" id="m-open" style="color:var(--red)">0</div>
+          <div class="metric-sub">Needs attention</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">In Progress</div>
+          <div class="metric-value" id="m-inprog" style="color:var(--amber)">0</div>
+          <div class="metric-sub">Being investigated</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Critical</div>
+          <div class="metric-value" id="m-crit" style="color:var(--red)">0</div>
+          <div class="metric-sub">High priority</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="search-input" placeholder="Search cases, IDs, analysts..." oninput="render()">
+        </div>
+        <select class="filter-select" id="f-analyst" onchange="render()">
+          <option value="">All Analysts</option>
+        </select>
+        <select class="filter-select" id="f-type" onchange="render()">
+          <option value="">All Types</option>
+          <option>Phishing</option><option>Ransomware</option><option>Brute Force</option>
+          <option>Lateral Movement</option><option>Malware</option><option>DDoS</option>
+          <option>Insider Threat</option><option>Other</option>
+        </select>
+      </div>
+
+      <!-- Table -->
+      <div class="table-wrap">
+        <div class="table-header">
+          <span>Case ID</span><span>Title</span><span>Severity</span>
+          <span>Status</span><span>Type</span><span>Analyst</span>
+          <span>Created</span><span></span>
+        </div>
+        <div id="case-list"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- New / Edit Case Modal -->
+<div class="modal-overlay" id="modal-form">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="form-title">New Case</h2>
+      <button class="close-btn" onclick="closeModal('modal-form')">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Title *</label><input id="f-title" placeholder="Brief description of the incident"></div>
+      <div class="grid-2">
+        <div class="field"><label>Severity</label>
+          <select id="f-sev"><option>Critical</option><option>High</option><option selected>Medium</option><option>Low</option></select>
+        </div>
+        <div class="field"><label>Status</label>
+          <select id="f-status"><option value="open">Open</option><option value="in-progress">In Progress</option><option value="closed">Closed</option></select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Incident Type</label>
+          <select id="f-type-field"><option>Phishing</option><option>Ransomware</option><option>Brute Force</option><option>Lateral Movement</option><option>Malware</option><option>DDoS</option><option>Insider Threat</option><option>Other</option></select>
+        </div>
+        <div class="field"><label>Assigned Analyst</label>
+          <input id="f-analyst-field" placeholder="Analyst name">
+        </div>
+      </div>
+      <div class="field"><label>Source IP / IOC</label><input id="f-ioc" placeholder="e.g. 192.168.1.100 or malicious-domain.com"></div>
+      <div class="field"><label>Affected System</label><input id="f-system" placeholder="e.g. WS-042, mail-server-01"></div>
+      <div class="field"><label>Description</label><textarea id="f-desc" placeholder="Describe the incident, attack vector, initial findings..."></textarea></div>
+      <div class="field"><label>MITRE ATT&amp;CK Technique</label><input id="f-mitre" placeholder="e.g. T1566.001 - Spearphishing Attachment"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-form')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCase()">Save Case</button>
+    </div>
+  </div>
+</div>
+
+<!-- Case Detail Modal -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header">
+      <div>
+        <div style="font-size:11px;color:var(--text3);font-family:monospace;margin-bottom:2px" id="d-id"></div>
+        <h2 id="d-title"></h2>
+      </div>
+      <button class="close-btn" onclick="closeModal('modal-detail')">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px" id="d-badges"></div>
+      <div class="detail-grid" id="d-grid"></div>
+      <div id="d-desc-wrap"></div>
+      <div id="d-ioc-wrap"></div>
+      <div id="d-mitre-wrap"></div>
+      <div class="section-title">Activity Timeline</div>
+      <div class="timeline" id="d-timeline"></div>
+      <div class="note-row">
+        <input id="note-input" placeholder="Add a note or update...">
+        <button class="btn btn-primary btn-sm" onclick="addNote()">Add Note</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger btn-sm" onclick="deleteCase()">Delete</button>
+      <div style="flex:1"></div>
+      <button class="btn btn-sm" onclick="editCurrentCase()">Edit Case</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let cases = JSON.parse(localStorage.getItem('soc_cases') || '[]');
+let activeTab = 'all';
+let activeDetailId = null;
+
+function save() { localStorage.setItem('soc_cases', JSON.stringify(cases)); }
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function genId() {
+  const num = 1001 + cases.length + Math.floor(Math.random() * 10);
+  return 'SOC-' + num;
+}
+
+function fmt(iso) {
+  return new Date(iso).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+}
+
+function fmtFull(iso) {
+  return new Date(iso).toLocaleString('en-GB', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+}
+
+// ---- Tab ----
+function setTab(tab, el) {
+  activeTab = tab;
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+// ---- Render list ----
+function render() {
+  const search = document.getElementById('search-input').value.toLowerCase();
+  const analyst = document.getElementById('f-analyst').value;
+  const type = document.getElementById('f-type').value;
+  const statuses = ['open','in-progress','closed'];
+  const sevs = ['Critical','High','Medium','Low'];
+  const types = ['Phishing','Ransomware','Brute Force','Lateral Movement','Malware','DDoS','Insider Threat','Other'];
+
+  let filtered = cases.filter(c => {
+    if (statuses.includes(activeTab) && c.status !== activeTab) return false;
+    if (sevs.includes(activeTab) && c.severity !== activeTab) return false;
+    if (types.includes(activeTab) && c.type !== activeTab) return false;
+    if (analyst && c.analyst !== analyst) return false;
+    if (type && c.type !== type) return false;
+    if (search && ![c.id, c.title, c.analyst, c.ioc, c.type].join(' ').toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  const list = document.getElementById('case-list');
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">&#128274;</div><h3>No cases found</h3><p>Try adjusting filters or create a new case.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(c => `
+    <div class="case-row" onclick="openDetail('${c.id}')">
+      <span class="case-id">${c.id}</span>
+      <span class="case-title" title="${c.title}">${c.title}</span>
+      <span><span class="badge sev-${c.severity.toLowerCase()}">${c.severity}</span></span>
+      <span><span class="badge status-${c.status}">${c.status.replace('-',' ')}</span></span>
+      <span style="font-size:12px;color:var(--text2)">${c.type}</span>
+      <span style="font-size:12px">${c.analyst}</span>
+      <span class="case-date">${fmt(c.created)}</span>
+      <span class="row-actions" onclick="event.stopPropagation()">
+        <button class="btn btn-icon btn-sm" title="Edit" onclick="quickEdit('${c.id}')">
+          <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+      </span>
+    </div>`).join('');
+
+  updateMetrics();
+  updateBadges();
+  updateAnalystFilter();
+}
+
+function updateMetrics() {
+  document.getElementById('m-total').textContent = cases.length;
+  document.getElementById('m-open').textContent = cases.filter(c=>c.status==='open').length;
+  document.getElementById('m-inprog').textContent = cases.filter(c=>c.status==='in-progress').length;
+  document.getElementById('m-crit').textContent = cases.filter(c=>c.severity==='Critical').length;
+}
+
+function updateBadges() {
+  document.getElementById('nb-all').textContent = cases.length;
+  document.getElementById('nb-open').textContent = cases.filter(c=>c.status==='open').length;
+  document.getElementById('nb-inprog').textContent = cases.filter(c=>c.status==='in-progress').length;
+  document.getElementById('nb-closed').textContent = cases.filter(c=>c.status==='closed').length;
+  document.getElementById('nb-critical').textContent = cases.filter(c=>c.severity==='Critical').length;
+  document.getElementById('nb-high').textContent = cases.filter(c=>c.severity==='High').length;
+  document.getElementById('nb-medium').textContent = cases.filter(c=>c.severity==='Medium').length;
+  document.getElementById('nb-low').textContent = cases.filter(c=>c.severity==='Low').length;
+}
+
+function updateAnalystFilter() {
+  const sel = document.getElementById('f-analyst');
+  const cur = sel.value;
+  const analysts = [...new Set(cases.map(c=>c.analyst).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">All Analysts</option>' + analysts.map(a=>`<option${a===cur?' selected':''}>${a}</option>`).join('');
+}
+
+// ---- New / Edit ----
+function openNewCase() {
+  activeDetailId = null;
+  document.getElementById('form-title').textContent = 'New Case';
+  ['f-title','f-analyst-field','f-ioc','f-system','f-desc','f-mitre'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-sev').value = 'Medium';
+  document.getElementById('f-status').value = 'open';
+  document.getElementById('f-type-field').value = 'Phishing';
+  document.getElementById('modal-form').classList.add('open');
+}
+
+function quickEdit(id) { activeDetailId = id; editCurrentCase(); }
+
+function editCurrentCase() {
+  const c = cases.find(x=>x.id===activeDetailId);
+  if (!c) return;
+  document.getElementById('form-title').textContent = 'Edit Case — ' + c.id;
+  document.getElementById('f-title').value = c.title;
+  document.getElementById('f-sev').value = c.severity;
+  document.getElementById('f-status').value = c.status;
+  document.getElementById('f-type-field').value = c.type;
+  document.getElementById('f-analyst-field').value = c.analyst;
+  document.getElementById('f-ioc').value = c.ioc || '';
+  document.getElementById('f-system').value = c.system || '';
+  document.getElementById('f-desc').value = c.description || '';
+  document.getElementById('f-mitre').value = c.mitre || '';
+  closeModal('modal-detail');
+  document.getElementById('modal-form').classList.add('open');
+}
+
+function saveCase() {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { alert('Title is required.'); return; }
+  const analyst = document.getElementById('f-analyst-field').value.trim() || 'Unassigned';
+  const now = new Date().toISOString();
+
+  if (activeDetailId) {
+    const c = cases.find(x=>x.id===activeDetailId);
+    c.title = title; c.severity = document.getElementById('f-sev').value;
+    c.status = document.getElementById('f-status').value;
+    c.type = document.getElementById('f-type-field').value;
+    c.analyst = analyst; c.ioc = document.getElementById('f-ioc').value.trim();
+    c.system = document.getElementById('f-system').value.trim();
+    c.description = document.getElementById('f-desc').value.trim();
+    c.mitre = document.getElementById('f-mitre').value.trim();
+    c.timeline.push({ time: now, text: `Case updated by ${analyst}` });
+    toast('Case updated');
+  } else {
+    cases.unshift({
+      id: genId(), title, severity: document.getElementById('f-sev').value,
+      status: document.getElementById('f-status').value, type: document.getElementById('f-type-field').value,
+      analyst, ioc: document.getElementById('f-ioc').value.trim(),
+      system: document.getElementById('f-system').value.trim(),
+      description: document.getElementById('f-desc').value.trim(),
+      mitre: document.getElementById('f-mitre').value.trim(),
+      created: now,
+      timeline: [{ time: now, text: 'Case created' }]
+    });
+    toast('Case created');
+  }
+  save(); closeModal('modal-form'); render();
+}
+
+// ---- Detail ----
+function openDetail(id) {
+  activeDetailId = id;
+  const c = cases.find(x=>x.id===id);
+  document.getElementById('d-id').textContent = c.id;
+  document.getElementById('d-title').textContent = c.title;
+  document.getElementById('d-badges').innerHTML = `
+    <span class="badge sev-${c.severity.toLowerCase()}">${c.severity}</span>
+    <span class="badge status-${c.status}">${c.status.replace('-',' ')}</span>
+    <span class="badge" style="background:var(--surface2);color:var(--text2)">${c.type}</span>`;
+  document.getElementById('d-grid').innerHTML = `
+    <div class="detail-item"><div class="detail-item-label">Analyst</div><div class="detail-item-value">${c.analyst}</div></div>
+    <div class="detail-item"><div class="detail-item-label">Created</div><div class="detail-item-value">${fmt(c.created)}</div></div>
+    ${c.system ? `<div class="detail-item" style="grid-column:1/-1"><div class="detail-item-label">Affected System</div><div class="detail-item-value">${c.system}</div></div>` : ''}`;
+  document.getElementById('d-desc-wrap').innerHTML = c.description ? `<div style="font-size:13px;line-height:1.7;padding:12px 14px;background:var(--surface2);border-radius:var(--radius);margin-bottom:12px">${c.description}</div>` : '';
+  document.getElementById('d-ioc-wrap').innerHTML = c.ioc ? `<div style="margin-bottom:10px"><span style="font-size:12px;color:var(--text3);margin-right:8px">IOC:</span><span class="ioc-chip">${c.ioc}</span></div>` : '';
+  document.getElementById('d-mitre-wrap').innerHTML = c.mitre ? `<div style="margin-bottom:10px"><span style="font-size:12px;color:var(--text3);margin-right:8px">MITRE:</span><span class="ioc-chip">${c.mitre}</span></div>` : '';
+  renderTimeline(c);
+  document.getElementById('note-input').value = '';
+  document.getElementById('modal-detail').classList.add('open');
+}
+
+function renderTimeline(c) {
+  document.getElementById('d-timeline').innerHTML = [...c.timeline].reverse().map(e => `
+    <div class="tl-entry">
+      <div class="tl-time">${fmtFull(e.time)}</div>
+      <div class="tl-text">${e.text}</div>
+    </div>`).join('');
+}
+
+function addNote() {
+  const inp = document.getElementById('note-input');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  const c = cases.find(x=>x.id===activeDetailId);
+  c.timeline.push({ time: new Date().toISOString(), text: txt });
+  save(); inp.value = ''; renderTimeline(c); toast('Note added');
+}
+
+function deleteCase() {
+  if (!confirm('Delete this case? This cannot be undone.')) return;
+  cases = cases.filter(c=>c.id!==activeDetailId);
+  save(); closeModal('modal-detail'); render(); toast('Case deleted');
+}
+
+// ---- Modal ----
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.getElementById('modal-form').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal('modal-form'); });
+document.getElementById('modal-detail').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal('modal-detail'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal('modal-form'); closeModal('modal-detail'); } });
+
+// ---- Export ----
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(cases, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `soc-cases-${new Date().toISOString().slice(0,10)}.json`; a.click();
+  toast('Exported as JSON');
+}
+
+function exportCSV() {
+  const headers = ['ID','Title','Severity','Status','Type','Analyst','IOC','System','MITRE','Created'];
+  const rows = cases.map(c => [c.id,`"${c.title}"`,c.severity,c.status,c.type,c.analyst,c.ioc||'',c.system||'',c.mitre||'',fmt(c.created)]);
+  const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `soc-cases-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+  toast('Exported as CSV');
+}
+
+// ---- Seed data ----
+if (cases.length === 0) {
+  const now = Date.now();
+  cases = [
+    { id:'SOC-1001', title:'Spearphishing targeting finance team', severity:'High', status:'in-progress', type:'Phishing', analyst:'Alice Chen', ioc:'attacker@evil-domain.com', system:'MAIL-SERVER-01', description:'Multiple finance users received spear-phishing emails with malicious macro-enabled attachments. Three users clicked the link before proxy block.', mitre:'T1566.001 - Spearphishing Attachment', created:new Date(now-86400000*3).toISOString(), timeline:[{time:new Date(now-86400000*3).toISOString(),text:'Case created'},{time:new Date(now-86400000*2).toISOString(),text:'Malicious link confirmed and blocked at proxy'},{time:new Date(now-86400000).toISOString(),text:'Affected user accounts reset, MFA enforced'}] },
+    { id:'SOC-1002', title:'Brute force attack on VPN gateway', severity:'Critical', status:'open', type:'Brute Force', analyst:'Bob Martinez', ioc:'45.33.32.156', system:'VPN-GW-01', description:'Over 3,000 failed login attempts detected against the VPN gateway over a 10-minute window from a single external IP.', mitre:'T1110.001 - Password Guessing', created:new Date(now-86400000).toISOString(), timeline:[{time:new Date(now-86400000).toISOString(),text:'Case created'},{time:new Date(now-3600000).toISOString(),text:'Source IP 45.33.32.156 blocked at perimeter firewall'}] },
+    { id:'SOC-1003', title:'Trojan detected on workstation WS-042', severity:'Medium', status:'closed', type:'Malware', analyst:'Sara Lee', ioc:'C:\\Users\\jdoe\\AppData\\svchost32.exe', system:'WS-042', description:'EDR detected and quarantined a trojan dropper on endpoint WS-042. Initial infection vector appears to be a malicious email attachment opened 48h prior.', mitre:'T1204.002 - Malicious File', created:new Date(now-86400000*7).toISOString(), timeline:[{time:new Date(now-86400000*7).toISOString(),text:'Case created'},{time:new Date(now-86400000*6).toISOString(),text:'File quarantined by EDR — hash submitted to VirusTotal'},{time:new Date(now-86400000*5).toISOString(),text:'System reimaged and returned to service — case closed'}] },
+    { id:'SOC-1004', title:'Suspicious lateral movement via RDP', severity:'Critical', status:'open', type:'Lateral Movement', analyst:'James Okafor', ioc:'10.0.1.45', system:'SRV-DC-02', description:'Unusual RDP sessions originating from a workstation to domain controller detected outside business hours.', mitre:'T1021.001 - Remote Desktop Protocol', created:new Date(now-7200000).toISOString(), timeline:[{time:new Date(now-7200000).toISOString(),text:'Case created — SIEM alert triggered'},{time:new Date(now-3600000).toISOString(),text:'Source workstation isolated from network pending investigation'}] }
+  ];
+  save();
+}
+
+render();
+</script>
+</body>
+</html>
